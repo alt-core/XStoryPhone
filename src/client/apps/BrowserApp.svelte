@@ -60,7 +60,7 @@
   $: reportDisplayedContent(openContentId);
   $: canGoBack = Boolean(openPage && openPage.index > 0);
 
-  onDestroy(removeFrameLinkHandler);
+  onDestroy(removeFrameHandlers);
 
   function usableTab(tab: BrowserTabItem) {
     return !tab.corrupted && Boolean(tab.url);
@@ -92,7 +92,7 @@
       return;
     }
     openTabId = "";
-    removeFrameLinkHandler();
+    removeFrameHandlers();
     frameTabId = "";
     frameUrl = "";
     void tick().then(() => tabListElement?.querySelector(`[data-tab-id="${CSS.escape(lastOpenedTabId)}"]`)?.scrollIntoView({ block: "nearest" }));
@@ -146,14 +146,14 @@
   }
 
   function loadFrame(url: string) {
-    removeFrameLinkHandler();
+    removeFrameHandlers();
     frameSourceUrl = url;
     frameRequestId += 1;
   }
 
   function replaceFrameDocument(url: string, sameDocument: boolean) {
-    // hashだけの移動ではloadが来ないため、同じ文書のクリック捕捉を保つ。
-    if (!sameDocument) removeFrameLinkHandler();
+    // hashだけの移動ではloadが来ないため、同じ文書のクリックと押し下げの捕捉を保つ。
+    if (!sameDocument) removeFrameHandlers();
     try {
       frameElement?.contentWindow?.location.replace(new URL(url, window.location.origin).href);
     } catch {
@@ -194,7 +194,7 @@
   }
 
   function handleFrameLoad() {
-    removeFrameLinkHandler();
+    removeFrameHandlers();
     if (!frameElement || !openTab || !openPage) {
       return;
     }
@@ -216,6 +216,7 @@
       frameDocument = document;
       pageTitle = document.title.trim() || openTab.title;
       document.addEventListener("click", handleFrameLink, true);
+      document.addEventListener("pointerdown", forwardFramePress, true);
     } catch {
       onNoise();
     }
@@ -235,8 +236,15 @@
     navigateWithinTab(openTab, anchor.href);
   }
 
-  function removeFrameLinkHandler() {
+  // ページの中の押し下げは外側の文書に届かない。枠そのものを押したこととして外側へ伝え、
+  // 外を押すと消える検索AIの吹き出しなどを、ページの中を押しても消えるようにする。
+  function forwardFramePress() {
+    frameElement?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  }
+
+  function removeFrameHandlers() {
     frameDocument?.removeEventListener("click", handleFrameLink, true);
+    frameDocument?.removeEventListener("pointerdown", forwardFramePress, true);
     frameDocument = undefined;
   }
 

@@ -162,24 +162,28 @@ test("履歴の復元でページ履歴が変わると、同じタブのまま�
   assert.equal(harness.evaluate("canGoBack"), false);
 });
 
-// load後のDocumentへのクリックを、実scriptの捕捉処理へ渡す。
+// load後のDocumentへのクリックと押し下げを、実scriptの捕捉処理へ渡す。added・removedはクリックの捕捉の付け外しを数える。
 function pageDocument(path, title = "ページの題名") {
-  const listeners = new Set();
+  const listeners = { click: new Set(), pointerdown: new Set() };
   const document = {
     location: { href: `http://localhost${path}` }, title, added: 0, removed: 0,
     addEventListener(name, callback, capture) {
-      assert.equal(name, "click"); assert.equal(capture, true);
-      listeners.add(callback); document.added += 1;
+      assert.ok(name in listeners, name); assert.equal(capture, true);
+      listeners[name].add(callback); if (name === "click") document.added += 1;
     },
     removeEventListener(name, callback, capture) {
-      assert.equal(name, "click"); assert.equal(capture, true);
-      listeners.delete(callback); document.removed += 1;
+      assert.ok(name in listeners, name); assert.equal(capture, true);
+      listeners[name].delete(callback); if (name === "click") document.removed += 1;
     },
     click(path, { target = "", download = false } = {}) {
       let prevented = false;
       const anchor = { href: new URL(path, document.location.href).href, target, hasAttribute: (name) => name === "download" && download };
-      for (const callback of listeners) callback({ target: { closest: () => anchor }, preventDefault() { prevented = true; } });
+      for (const callback of listeners.click) callback({ target: { closest: () => anchor }, preventDefault() { prevented = true; } });
       return prevented;
+    },
+    press() {
+      for (const callback of listeners.pointerdown) callback({});
+      return listeners.pointerdown.size;
     }
   };
   return document;
@@ -209,6 +213,20 @@ test("許可された転送先のloadは現在の段を置換し、元URLへ戻�
   assert.equal(browser.harness.evaluate("canGoBack"), false);
   assert.equal(browser.harness.evaluate("pageTitle"), "転送先の題名");
   browser.harness.destroy();
+});
+
+test("ページの中の押し下げは、枠そのものを押したこととして外側へ伝える", () => {
+  class PointerEvent { constructor(type, init) { this.type = type; this.bubbles = init?.bubbles; } }
+  const document = pageDocument("/first.html");
+  const { frame } = frameFor(document);
+  const dispatched = [];
+  frame.dispatchEvent = (event) => dispatched.push([event.type, event.bubbles]);
+  const browser = browserAppHarness({ tabs }, { resourceUrl, frame, PointerEvent });
+  browser.harness.evaluate("frameElement = frame; handleFrameLoad();");
+  assert.equal(document.press(), 1);
+  assert.deepEqual(dispatched, [["pointerdown", true]]);
+  browser.harness.destroy();
+  assert.equal(document.press(), 0, "片付けたらページから外す");
 });
 
 test("hash移動と戻るはクリック捕捉とHTMLの題名を保ち、その後も許可したリンクだけを履歴へ積む", () => {

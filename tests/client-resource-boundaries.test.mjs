@@ -192,7 +192,7 @@ test("Browserは静的baseやoriginの異なるloadではクリック捕捉を�
   assert.equal(listenerEvents.length, 0, "同じpathでも別originは捕捉しない");
   document.location.href = `${staticOrigin}${staticBase}pages/first.html`;
   browser.harness.evaluate("handleFrameLoad();");
-  assert.equal(listenerEvents.length, 1, "許可したDocumentのloadなら捕捉する");
+  assert.deepEqual(listenerEvents.map(([type]) => type), ["click", "pointerdown"], "許可したDocumentのloadなら捕捉する");
   browser.harness.destroy();
 });
 
