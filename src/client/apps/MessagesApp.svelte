@@ -1134,11 +1134,6 @@
     overflow: hidden;
   }
 
-  .history-area :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   .day-chip {
     align-self: center;
     margin: 2px 0;
@@ -1391,8 +1386,7 @@
     font-weight: 700;
   }
 
-  .thread-scroll,
-  .thread-scroll :global(.scroll-hint-shell) {
+  .thread-scroll {
     min-height: 0;
     height: 100%;
   }

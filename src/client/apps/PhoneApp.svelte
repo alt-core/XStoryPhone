@@ -375,11 +375,6 @@
     color: #c9ffd8;
   }
 
-  .phone-layout :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   .call-history {
     display: grid;
     grid-auto-rows: max-content;

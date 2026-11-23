@@ -660,11 +660,6 @@
     gap: 8px;
   }
 
-  .photo-library :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   /* overflow: hiddenのタイルは行の高さを決められないため、行をタイルの高さに固定してスクロールさせる。 */
   .photo-grid {
     display: grid;

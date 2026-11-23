@@ -1184,11 +1184,6 @@
     overflow: hidden;
   }
 
-  .history-area :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   .access-panel {
     display: grid;
     align-content: center;
@@ -1504,8 +1499,7 @@
     font-weight: 700;
   }
 
-  .room-scroll,
-  .room-scroll :global(.scroll-hint-shell) {
+  .room-scroll {
     min-height: 0;
     height: 100%;
   }

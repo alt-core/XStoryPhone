@@ -163,8 +163,6 @@
     /* 右下の検索AIのキャラクターと吹き出しは、一覧の下端から約90pxを覆う。最後の項目と▼はその上に出す。 */
     --todo-agent-clearance: 100px;
     container-type: size;
-    min-height: 0;
-    height: 100%;
   }
 
   .todo-widget :global(.scroll-hint-button.down) {

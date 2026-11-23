@@ -1171,8 +1171,7 @@
     color: #fff;
   }
 
-  .radio-main,
-  .radio-main :global(.scroll-hint-shell) {
+  .radio-main {
     min-height: 0;
     height: 100%;
   }

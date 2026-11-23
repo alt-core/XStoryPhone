@@ -146,11 +146,6 @@
     cursor: pointer;
   }
 
-  .photo-picker :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   .photo-grid {
     display: flex;
     flex-wrap: wrap;

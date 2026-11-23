@@ -421,11 +421,6 @@
     background: #fff;
   }
 
-  .tab-index :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   .tab-list {
     display: grid;
     grid-auto-rows: max-content;

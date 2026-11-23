@@ -218,12 +218,6 @@
     gap: 8px;
   }
 
-  .document-index :global(.scroll-hint-shell),
-  .document-detail :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   .document-list {
     display: grid;
     grid-auto-rows: max-content;

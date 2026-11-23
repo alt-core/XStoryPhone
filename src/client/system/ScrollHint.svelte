@@ -116,9 +116,12 @@
 </div>
 
 <style>
+  /* 包む側の高さいっぱいに広げ、中の一覧をその高さでスクロールさせる。 */
   .scroll-hint-shell {
     position: relative;
     min-width: 0;
+    min-height: 0;
+    height: 100%;
   }
 
   .scroll-hint-button {

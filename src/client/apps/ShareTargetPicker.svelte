@@ -147,11 +147,6 @@
     cursor: pointer;
   }
 
-  .share-picker :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   .target-list {
     display: grid;
     align-content: start;

@@ -171,11 +171,6 @@
     padding: 14px 14px 118px;
   }
 
-  .calendar-layout :global(.scroll-hint-shell) {
-    min-height: 0;
-    height: 100%;
-  }
-
   .month-strip {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
