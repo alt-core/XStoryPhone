@@ -15,5 +15,5 @@ export const demoProjectConstantsGenerated = {
   "device.lock_pin_length": 0,
   "player.access_code": "none",
   "talk.clock": "real",
-  "client.runtime_revision": "client_6419e8bbec764981"
+  "client.runtime_revision": "client_78db3d9e8934aeef"
 } as const;

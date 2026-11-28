@@ -273,11 +273,12 @@
 
         <div class="browser-page">
           {#key frameRequestId}
+            <!-- ページの中の押し下げとリンクを外側で拾う。WebKitはスクリプトを許さない枠では、外側から付けた受け手も呼ばない。 -->
             <iframe
               bind:this={frameElement}
               src={frameSourceUrl}
               title={pageTitle || openTab.title}
-              sandbox="allow-same-origin"
+              sandbox="allow-same-origin allow-scripts"
               referrerpolicy="no-referrer"
               on:load={handleFrameLoad}
             ></iframe>

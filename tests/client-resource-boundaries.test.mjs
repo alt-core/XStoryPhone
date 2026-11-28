@@ -165,6 +165,8 @@ test("BrowserはページのDOM・title・相対リンクを読み、許可し�
   }, { resourceUrl, origin: staticOrigin, frame });
   harness.evaluate("frameElement = frame; handleFrameLoad();");
   assert.equal(harness.evaluate("pageTitle"), "ページから得た見出し");
+  // WebKitはスクリプトを許さない枠では、外側から付けた捕捉も呼ばない。
+  assert.match(readFileSync(new URL("../src/client/apps/BrowserApp.svelte", import.meta.url), "utf8"), /sandbox="allow-same-origin allow-scripts"/);
   assert.equal(listenerEvents[0][0], "click");
   let prevented = false;
   listenerEvents[0][1]({

@@ -2,7 +2,7 @@
 import type { DeviceState } from "../scenario-runtime/types";
 
 export const demoDeviceStateGenerated: DeviceState = {
-  "revision": "client_6419e8bbec764981",
+  "revision": "client_78db3d9e8934aeef",
   "batteryLevel": 72,
   "signalLabel": "4G",
   "currentDate": "2026-08-12",
