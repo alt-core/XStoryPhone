@@ -162,17 +162,20 @@ test("履歴の復元でページ履歴が変わると、同じタブのまま�
   assert.equal(harness.evaluate("canGoBack"), false);
 });
 
-// load後のDocumentへのクリックと押し下げを、実scriptの捕捉処理へ渡す。added・removedはクリックの捕捉の付け外しを数える。
+// load後のDocumentで起きた操作を、実scriptの捕捉処理へ渡す。added・removedはクリックの捕捉の付け外しを数える。
 function pageDocument(path, title = "ページの題名") {
-  const listeners = { click: new Set(), pointerdown: new Set() };
+  const listeners = { click: new Set(), pointerdown: new Set(), wheel: new Set() };
   const document = {
     location: { href: `http://localhost${path}` }, title, added: 0, removed: 0,
-    addEventListener(name, callback, capture) {
-      assert.ok(name in listeners, name); assert.equal(capture, true);
+    addEventListener(name, callback, options) {
+      assert.ok(name in listeners, name);
+      assert.equal(options === true || options?.capture, true);
+      if (name === "wheel") assert.equal(options.passive, true);
       listeners[name].add(callback); if (name === "click") document.added += 1;
     },
-    removeEventListener(name, callback, capture) {
-      assert.ok(name in listeners, name); assert.equal(capture, true);
+    removeEventListener(name, callback, options) {
+      assert.ok(name in listeners, name);
+      assert.equal(options === true || options?.capture, true);
       listeners[name].delete(callback); if (name === "click") document.removed += 1;
     },
     click(path, { target = "", download = false } = {}) {
@@ -184,6 +187,10 @@ function pageDocument(path, title = "ページの題名") {
     press() {
       for (const callback of listeners.pointerdown) callback({});
       return listeners.pointerdown.size;
+    },
+    wheel(event) {
+      for (const callback of listeners.wheel) callback(event);
+      return listeners.wheel.size;
     }
   };
   return document;
@@ -227,6 +234,36 @@ test("ページの中の押し下げは、枠そのものを押したことと�
   assert.deepEqual(dispatched, [["pointerdown", true]]);
   browser.harness.destroy();
   assert.equal(document.press(), 0, "片付けたらページから外す");
+});
+
+test("ページ内のホイールを枠に転送し、文書を離れたら捕捉を外す", () => {
+  class WheelEvent {
+    constructor(type, init) {
+      this.type = type;
+      Object.assign(this, init);
+    }
+  }
+  const document = pageDocument("/first.html");
+  const { frame } = frameFor(document);
+  const dispatched = [];
+  frame.dispatchEvent = (event) => dispatched.push({ ...event });
+  const { harness } = browserAppHarness({ tabs }, { resourceUrl, frame, WheelEvent });
+  harness.evaluate("frameElement = frame; handleFrameLoad();");
+
+  const delta = { deltaMode: 1, deltaX: 2, deltaY: -3, ctrlKey: true, metaKey: false };
+  const event = { ...delta, preventDefault: () => assert.fail("ページのスクロールは止めない") };
+  assert.equal(document.wheel(event), 1);
+  assert.deepEqual(dispatched, [{ type: "wheel", bubbles: true, ...delta }]);
+
+  harness.evaluate('navigateWithinTab(openTab, "http://localhost/first-next.html");');
+  assert.equal(document.wheel(event), 0);
+  const nextDocument = pageDocument("/first-next.html");
+  frame.contentDocument = nextDocument;
+  harness.evaluate("handleFrameLoad();");
+  assert.equal(nextDocument.wheel(event), 1);
+  assert.equal(dispatched.length, 2);
+  harness.destroy();
+  assert.equal(nextDocument.wheel(event), 0);
 });
 
 test("hash移動と戻るはクリック捕捉とHTMLの題名を保ち、その後も許可したリンクだけを履歴へ積む", () => {

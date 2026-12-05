@@ -375,7 +375,7 @@ test("hide=closeは背景タップで消えず、会話を開いて閉じたと�
     peeking: true, surfaceKey: "home",
     surfaceMessage: { id: "hint", surface: "home", body: "案内", hide: "close" }
   });
-  harness.evaluate("handleScreenPointerDown({ target: null })");
+  harness.evaluate("handleScreenInteraction({ target: null })");
   harness.flush();
   assert.equal(harness.evaluate("surfaceBubbleVisible"), true);
   harness.evaluate("openExpanded(); closeExpanded()");
@@ -386,7 +386,7 @@ test("hide=closeは背景タップで消えず、会話を開いて閉じたと�
   harness.update({ surfaceKey: "home" });
   assert.equal(harness.evaluate("surfaceBubbleVisible"), true);
   harness.update({ surfaceMessage: { id: "other", surface: "home", body: "通常案内" } });
-  harness.evaluate("handleScreenPointerDown({ target: null })");
+  harness.evaluate("handleScreenInteraction({ target: null })");
   harness.flush();
   assert.equal(harness.evaluate("surfaceBubbleVisible"), false, "通常案内の背景タップは従来どおり");
 });
@@ -417,7 +417,7 @@ test("hide=neverの案内は会話を閉じても背景をタップしても表�
   harness.flush();
   assert.equal(harness.evaluate("surfaceBubbleVisible"), true);
   assert.equal(harness.evaluate("agentPeeking"), false);
-  harness.evaluate("handleScreenPointerDown({ target: null })");
+  harness.evaluate("handleScreenInteraction({ target: null })");
   harness.flush();
   assert.equal(harness.evaluate("surfaceBubbleVisible"), true);
   harness.update({ surfaceMessage: undefined });
@@ -427,13 +427,57 @@ test("hide=neverの案内は会話を閉じても背景をタップしても表�
 test("同じ文言でもhideとsurfaceだけが表示・非表示を決める", () => {
   for (const surface of ["home", "notes"]) for (const hide of ["auto", "close", "never"]) {
     const h = searchAgentHarness({ surfaceKey: surface, surfaceMessage: { id: "hint", surface, body: "同じ案内文", hide } });
-    h.evaluate("handleScreenPointerDown({target:null})"); h.flush();
+    h.evaluate("handleScreenInteraction({target:null})"); h.flush();
     assert.equal(h.evaluate("surfaceBubbleVisible"), hide !== "auto");
     h.evaluate("openExpanded(); closeExpanded()"); h.flush();
     assert.equal(h.evaluate("surfaceBubbleVisible"), hide === "never");
     h.update({ surfaceKey: "photos" }); h.update({ surfaceKey: surface });
     assert.equal(h.evaluate("surfaceBubbleVisible"), true);
   }
+});
+
+test("背景のホイールで引っ込むのはhide=autoの案内だけ", () => {
+  class AgentElement {
+    closest(selector) { return selector === ".search-agent" ? this : null; }
+  }
+
+  for (const hide of ["auto", "close", "never"]) {
+    let now = 0;
+    const harness = searchAgentHarness({ surfaceMessage: { id: "hint", body: "案内", hide } }, {
+      Element: AgentElement,
+      window: { performance: { now: () => now } }
+    });
+    for (const [event, visible] of [
+      ["{ target: new Element() }", true],
+      ["{ target: null, ctrlKey: true }", true],
+      ["{ target: null, metaKey: true }", true],
+      ["{ target: null }", hide !== "auto"]
+    ]) {
+      harness.evaluate(`handleScreenWheel(${event})`);
+      harness.flush();
+      assert.equal(harness.evaluate("surfaceBubbleVisible"), visible, `${hide}: ${event}`);
+      now += 301;
+    }
+  }
+});
+
+test("スクロールの途中に出た吹き出しは次のスクロール開始まで残る", () => {
+  let now = 0;
+  const harness = searchAgentHarness({}, { window: { performance: { now: () => now } } });
+  harness.evaluate("handleScreenWheel({ target: null })");
+  harness.update({ surfaceMessage: { id: "hint", body: "案内", hide: "auto" } });
+
+  for (const at of [180, 480]) {
+    now = at;
+    harness.evaluate("handleScreenWheel({ target: null })");
+    harness.flush();
+    assert.equal(harness.evaluate("surfaceBubbleVisible"), true);
+  }
+
+  now = 781;
+  harness.evaluate("handleScreenWheel({ target: null })");
+  harness.flush();
+  assert.equal(harness.evaluate("surfaceBubbleVisible"), false);
 });
 
 test("吹き出しから会話を開いて閉じると引っ込み、画面へ戻ったときだけ案内を再表示する", () => {

@@ -45,6 +45,7 @@
 
   const SEARCH_HISTORY_PAGE_SIZE = 40;
   const DELAY_MEMORY_SCOPE = "search_agent";
+  const WHEEL_SCROLL_GAP_MS = 300;
 
   export let talk: SearchAgentTalkView | null = null;
   export let apps: AppCatalogItem[] = appCatalog;
@@ -82,6 +83,7 @@
   let pending = false;
   let sendError = "";
   let dismissedSurfaceMessageKey = "";
+  let lastWheelAt = Number.NEGATIVE_INFINITY;
   let lastSurfaceKey = surfaceKey;
   let lastCloseRequestId = closeRequestId;
   let lastRestoreRequestId: number | undefined;
@@ -291,11 +293,21 @@
     dismissedSurfaceMessageKey = surfaceMessageKey;
   }
 
-  function handleScreenPointerDown(event: PointerEvent) {
+  function handleScreenInteraction(event: Event) {
     if (!surfaceBubbleVisible || (event.target instanceof Element && event.target.closest(".search-agent"))) {
       return;
     }
     dismissSurfaceMessage("outside");
+  }
+
+  function handleScreenWheel(event: WheelEvent) {
+    if (event.ctrlKey || event.metaKey) return;
+
+    // 吹き出しが表示されていない間も記録し、慣性スクロールで新しい案内が消えるのを防ぐ。
+    const now = window.performance.now();
+    const startsScroll = now - lastWheelAt > WHEEL_SCROLL_GAP_MS;
+    lastWheelAt = now;
+    if (startsScroll) handleScreenInteraction(event);
   }
 
   function seenMessageIds(talkId: string) {
@@ -610,7 +622,7 @@
   }
 </script>
 
-<svelte:window on:pointerdown|capture={handleScreenPointerDown} />
+<svelte:window on:pointerdown|capture={handleScreenInteraction} on:wheel|capture|passive={handleScreenWheel} />
 
 <section
   class="search-agent"

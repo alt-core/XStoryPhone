@@ -1384,6 +1384,7 @@
     if (qaMode) {
       return;
     }
+    window.history.scrollRestoration = "manual";
     phoneHistoryReady = true;
     replacePhoneHistoryRoute(window.history, phoneHistoryScope, currentPhoneRoute());
   }

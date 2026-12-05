@@ -21,6 +21,8 @@
   import AppShell from "./AppShell.svelte";
   import ScrollHint from "../system/ScrollHint.svelte";
 
+  const FRAME_WHEEL_OPTIONS = { capture: true, passive: true } as const;
+
   export let tabs: BrowserTabItem[] = [];
   // タブごとのページ履歴はAppが持つ。アプリを離れても、タブ一覧から開き直しても保たれる。
   export let pages: Record<string, BrowserPageHistory> = {};
@@ -152,7 +154,7 @@
   }
 
   function replaceFrameDocument(url: string, sameDocument: boolean) {
-    // hashだけの移動ではloadが来ないため、同じ文書のクリックと押し下げの捕捉を保つ。
+    // hashだけの移動ではloadが来ないため、同じ文書のイベントリスナーを保つ。
     if (!sameDocument) removeFrameHandlers();
     try {
       frameElement?.contentWindow?.location.replace(new URL(url, window.location.origin).href);
@@ -217,6 +219,7 @@
       pageTitle = document.title.trim() || openTab.title;
       document.addEventListener("click", handleFrameLink, true);
       document.addEventListener("pointerdown", forwardFramePress, true);
+      document.addEventListener("wheel", forwardFrameWheel, FRAME_WHEEL_OPTIONS);
     } catch {
       onNoise();
     }
@@ -242,9 +245,21 @@
     frameElement?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
   }
 
+  function forwardFrameWheel(event: WheelEvent) {
+    frameElement?.dispatchEvent(new WheelEvent("wheel", {
+      bubbles: true,
+      deltaMode: event.deltaMode,
+      deltaX: event.deltaX,
+      deltaY: event.deltaY,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey
+    }));
+  }
+
   function removeFrameHandlers() {
     frameDocument?.removeEventListener("click", handleFrameLink, true);
     frameDocument?.removeEventListener("pointerdown", forwardFramePress, true);
+    frameDocument?.removeEventListener("wheel", forwardFrameWheel, FRAME_WHEEL_OPTIONS);
     frameDocument = undefined;
   }
 
@@ -273,7 +288,7 @@
 
         <div class="browser-page">
           {#key frameRequestId}
-            <!-- ページの中の押し下げとリンクを外側で拾う。WebKitはスクリプトを許さない枠では、外側から付けた受け手も呼ばない。 -->
+            <!-- ページ内の操作を外側で拾う。WebKitはスクリプトを許さない枠では、外側から付けた受け手も呼ばない。 -->
             <iframe
               bind:this={frameElement}
               src={frameSourceUrl}
